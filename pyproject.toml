@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wig20-ai-agent"
+version = "0.1.0"
+description = "Modular WIG20 assistant with API, MCP tools, scraper, and MySQL storage"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.12",
+  "uvicorn==0.34.2",
+  "mysql-connector-python==9.3.0",
+  "python-dotenv==1.0.1",
+  "httpx==0.28.1",
+  "pydantic==2.11.3",
+  "pydantic-settings==2.8.1",
+  "beautifulsoup4==4.13.4",
+  "mcp==1.6.0",
+  "starlette==0.46.2",
+  "requests==2.32.3",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==8.3.5",
+  "pytest-asyncio==0.26.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["wig20_agent*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

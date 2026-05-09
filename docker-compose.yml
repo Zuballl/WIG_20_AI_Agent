@@ -1,0 +1,81 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: wig20_db
+    restart: always
+    environment:
+      # Docker will read credentials from your .env file
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: wig20_ai
+    restart: always
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  api:                     
+    build: .
+    container_name: wig20_api
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      DB_HOST: db
+      OLLAMA_URL: http://ollama:11434/api/generate
+      MCP_SERVER_URL: http://mcp:8001/sse
+      # API will use the new Agent credentials
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+
+  mcp:
+    build: .
+    container_name: wig20_mcp
+    command: uvicorn wig20_agent.mcp.app:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      # MCP also needs to know the new Agent credentials
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+
+  scraper:
+    build: .                      
+    container_name: wig20_scraper
+    command: python -m wig20_agent.scraper
+    restart: always               
+    depends_on:
+      db:                         
+        condition: service_healthy
+    environment:                  
+      DB_HOST: db
+      # Scraper also needs to know the new Agent credentials
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+
+volumes:
+  mysql_data:
+  ollama_data:

@@ -1,0 +1,4 @@
+## Minimal .gitignore — only items present and unwanted in this repo
+# Environment variables
+.env
+*$py.class
